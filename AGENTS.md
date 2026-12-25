@@ -57,20 +57,38 @@ Aturan wajib:
 4. **Bukti JSON lokal**: Setelah transaksi sukses, sediakan unduhan foto asli + berkas JSON berisi `photoHash`, `txHash`, `blockNumber`, `chainId`, `contractAddress`, dan `creator`. Jika transaksi ditolak MetaMask atau gagal, foto tetap bisa diunduh dengan status belum tercatat.
 5. **Batas pembuktian**: Jangan mengklaim sistem membuktikan identitas fotografer, keaslian adegan dunia nyata, atau mencegah foto layar AI. Verifikasi hanya membuktikan integritas byte berkas terhadap catatan blok (rujukan batas: C2PA).
 
-## 5. Rencana Struktur Folder Implementasi
+## 5. Struktur Folder Implementasi (Sudah Selesai)
 ```text
 IF219_UAS_Kamera_Blockchain/
 |-- AGENTS.md
+|-- DESIGN.md
 |-- README.md
 |-- .gitignore
-|-- docs/
-|   |-- Proposal_Kamera_Blockchain.md
-|   |-- Judul_Proyek_blockchain_1003240023_lintang arif.pdf
-|   `-- diagram_alur_kamera_blockchain.png
-|-- contracts/            # (Akan dibuat) PhotoRegistry.sol
-|-- scripts/              # (Akan dibuat) deploy.js
-|-- test/                 # (Akan dibuat) PhotoRegistry.test.js (Mocha + Chai)
-`-- frontend/             # (Akan dibuat) index.html, app.js, styles.css, abi/
+|-- package.json & hardhat.config.js
+|-- contracts/
+|   `-- PhotoRegistry.sol
+|-- scripts/
+|   `-- deploy.js
+|-- test/
+|   `-- PhotoRegistry.test.js
+|-- frontend/
+|   |-- index.html, styles.css, app.js, server.mjs
+|   `-- assets/itts_logo.png
+`-- docs/
+    |-- IF219_UAS_Kamera_Blockchain_KelompokLintang.pdf
+    |-- IF219_UAS_Kamera_Blockchain_KelompokLintang.docx
+    |-- Proposal_Kamera_Blockchain.md
+    |-- diagram_alur_kamera_blockchain.png
+    |-- diagram_state_photoregistry.png
+    `-- screenshots/
+```
+
+### Perintah Verifikasi Cepat
+```powershell
+cmd /c "npm run compile"
+cmd /c "npm test"
+# Terminal 1: cmd /c "npm run node"
+# Terminal 2: cmd /c "npm run deploy:local" && node frontend/server.mjs
 ```
 
 ## 6. Skenario Pengujian Wajib (Dari Proposal Bagian 5)
