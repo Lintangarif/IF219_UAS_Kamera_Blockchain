@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhotoRegistry ITTS | Pencatatan & Verifikasi Integritas Foto</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img
+          src="/assets/itts_logo.png"
+          alt="Logo Institut Teknologi Tangerang Selatan"
+          class="brand-logo"
+          width="40"
+          height="40"
+        >
+        <div class="brand-text">
+          <span class="brand-name">PhotoRegistry ITTS</span>
+          <span class="brand-sub">IF219 · Verifikasi Integritas Foto</span>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="Navigasi utama">
+        <button type="button" class="nav-tab is-active" data-tab="camera" aria-current="page">Kamera</button>
+        <button type="button" class="nav-tab" data-tab="verify">Verifikasi</button>
+        <button type="button" class="nav-tab" data-tab="history">Riwayat &amp; Cabut</button>
+        <button type="button" class="nav-tab" data-tab="scope">Batas Bukti</button>
+      </nav>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          id="btn-wallet-modal"
+          class="btn btn-secondary wallet-trigger"
+          aria-haspopup="dialog"
+          aria-controls="wallet-modal"
+        >
+          <span id="wallet-dot" class="state-dot is-offline" aria-hidden="true"></span>
+          <span id="wallet-label">Hubungkan Dompet</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-theme-toggle"
+          class="btn btn-outline theme-toggle"
+          aria-pressed="false"
+        >
+          Mode Gelap
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-shell">
+    <div id="global-alert" class="alert-banner" role="status" aria-live="polite" hidden></div>
+
+    <section id="panel-camera" class="tab-panel is-active" aria-labelledby="heading-camera">
+      <div class="section-head">
+        <h1 id="heading-camera">Ambil Foto dan Catat ke Ethereum</h1>
+        <p class="section-lead">
+          Pendaftaran hash hanya dibuka dari tangkapan kamera langsung pada halaman ini.
+          Foto asli tetap tersimpan di perangkat Anda dan tidak dikirim ke blockchain.
+        </p>
+      </div>
+
+      <div class="camera-grid">
+        <div class="viewfinder-panel">
+          <div class="viewfinder-stage" id="viewfinder-stage">
+            <span class="vf-corner vf-tl" aria-hidden="true"></span>
+            <span class="vf-corner vf-tr" aria-hidden="true"></span>
+            <span class="vf-corner vf-bl" aria-hidden="true"></span>
+            <span class="vf-corner vf-br" aria-hidden="true"></span>
+
+            <video id="camera-video" autoplay playsinline muted hidden></video>
+            <canvas id="camera-canvas" hidden></canvas>
+            <img id="captured-preview" alt="Pratinjau foto hasil tangkapan kamera" hidden>
+
+            <div id="camera-empty" class="stage-state">
+              <p class="stage-title">Kamera belum aktif</p>
+              <p class="stage-desc">
+                Tekan Aktifkan Kamera untuk meminta izin webcam desktop dan mulai mengambil foto.
+              </p>
+            </div>
+
+            <div id="camera-loading" class="stage-state" hidden>
+              <p class="stage-title">Menghubungkan ke kamera...</p>
+              <p class="stage-desc">Setujui permintaan izin kamera pada peramban Anda.</p>
+            </div>
+
+            <div id="camera-error" class="stage-state is-error" role="alert" hidden>
+              <p class="stage-title">Kamera tidak dapat dibuka</p>
+              <p id="camera-error-detail" class="stage-desc"></p>
+              <button type="button" id="btn-retry-camera" class="btn btn-secondary">Coba Aktifkan Lagi</button>
+            </div>
+          </div>
+
+          <div class="camera-toolbar">
+            <button type="button" id="btn-start-camera" class="btn btn-primary">Aktifkan Kamera</button>
+            <button type="button" id="btn-stop-camera" class="btn btn-outline" hidden>Matikan Kamera</button>
+            <button type="button" id="btn-capture" class="btn btn-primary" disabled>Ambil Foto</button>
+            <button type="button" id="btn-retake" class="btn btn-outline" hidden>Ulangi Jepret</button>
+          </div>
+
+          <p class="camera-rule-note">
+            Punya foto yang sudah tersimpan di perangkat?
+            <button type="button" class="inline-link" data-jump-tab="verify">Buka halaman Verifikasi</button>
+            untuk memeriksa integritas berkas tanpa mendaftarkan ulang.
+          </p>
+        </div>
+
+        <aside class="evidence-panel" aria-labelledby="heading-evidence">
+          <h2 id="heading-evidence">Sidik Jari Berkas &amp; Pencatatan</h2>
+
+          <div id="evidence-empty" class="empty-box">
+            <p class="empty-title">Belum ada foto yang diambil</p>
+            <p class="empty-desc">
+              Setelah Anda menekan Ambil Foto, peramban akan membuat berkas PNG utuh lalu
+              menghitung hash SHA-256 dari byte berkas yang persis sama dengan berkas unduhan.
+            </p>
+          </div>
+
+          <div id="evidence-ready" hidden>
+            <dl class="meta-list">
+              <div class="meta-row">
+                <dt>Nama Berkas</dt>
+                <dd id="cap-filename" class="mono-val"></dd>
+              </div>
+              <div class="meta-row">
+                <dt>Format &amp; Ukuran</dt>
+                <dd id="cap-size"></dd>
+              </div>
+              <div class="meta-row">
+                <dt>Hash SHA-256 (bytes32)</dt>
+                <dd>
+                  <code id="cap-hash" class="hash-box"></code>
+                  <button type="button" id="btn-copy-hash" class="btn btn-small btn-outline">Salin Hash</button>
+                </dd>
+              </div>
+            </dl>
+
+            <div class="field-group">
+              <label for="cap-note">Catatan lokal (opsional, hanya masuk bukti JSON perangkat)</label>
+              <input
+                type="text"
+                id="cap-note"
+                class="text-input"
+                maxlength="160"
+                placeholder="Contoh: Dokumentasi ruang praktikum lantai 2"
+              >
+            </div>
+
+            <div class="action-stack">
+              <button type="button" id="btn-register-chain" class="btn btn-primary">
+                Catat Hash ke Blockchain
+              </button>
+              <button type="button" id="btn-download-photo" class="btn btn-secondary">
+                Unduh Foto Asli (.png)
+              </button>
+              <button type="button" id="btn-download-proof" class="btn btn-outline" hidden>
+                Unduh Bukti Pencatatan (.json)
+              </button>
+            </div>
+
+            <div id="tx-loading" class="status-card is-info" role="status" hidden>
+              <p class="status-title">Memproses transaksi...</p>
+              <p id="tx-loading-detail" class="status-body"></p>
+            </div>
+
+            <div id="tx-error" class="status-card is-error" role="alert" hidden>
+              <p class="status-title">Pencatatan belum berhasil</p>
+              <p id="tx-error-detail" class="status-body"></p>
+            </div>
+
+            <div id="tx-success" class="status-card is-valid" role="status" hidden>
+              <div class="stamp-row">
+                <span class="status-stamp is-valid">TERDAFTAR · AKTIF</span>
+              </div>
+              <p class="status-body">Hash foto berhasil dicatat pada kontrak PhotoRegistry.</p>
+              <dl class="receipt-list">
+                <div><dt>Tx Hash</dt><dd id="rec-tx" class="mono-val"></dd></div>
+                <div><dt>Nomor Blok</dt><dd id="rec-block" class="mono-val"></dd></div>
+                <div><dt>Dompet Pendaftar</dt><dd id="rec-creator" class="mono-val"></dd></div>
+                <div><dt>Waktu Blok</dt><dd id="rec-time"></dd></div>
+              </dl>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="panel-verify" class="tab-panel" aria-labelledby="heading-verify" hidden>
+      <div class="verify-container">
+        <div class="section-head">
+          <h1 id="heading-verify">Verifikasi Integritas Berkas Foto</h1>
+          <p class="section-lead">
+            Pilih berkas foto dari perangkat Anda. Peramban menghitung SHA-256 secara lokal lalu
+            membaca catatan kontrak tanpa mengunggah foto dan tanpa biaya gas.
+          </p>
+        </div>
+
+        <div class="verify-card">
+          <div class="dropzone" id="verify-dropzone">
+            <input type="file" id="verify-file-input" accept="image/*" class="sr-only">
+            <p class="dropzone-title">Pilih berkas foto untuk diperiksa</p>
+            <p class="dropzone-desc">
+              Berkas dari galeri atau penyimpanan perangkat hanya diperiksa, tidak didaftarkan ulang.
+            </p>
+            <label for="verify-file-input" class="btn btn-primary" tabindex="0" id="verify-file-label">
+              Pilih Berkas Foto
+            </label>
+            <p id="verify-selected-file" class="selected-file" hidden></p>
+          </div>
+
+          <div class="verify-options">
+            <div class="field-group">
+              <label for="verify-ref-tx">Hash transaksi acuan (opsional, untuk cocokkan event PhotoRegistered)</label>
+              <input
+                type="text"
+                id="verify-ref-tx"
+                class="text-input mono-input"
+                placeholder="0x..."
+              >
+            </div>
+            <div class="verify-actions">
+              <button type="button" id="btn-run-verify" class="btn btn-primary" disabled>
+                Periksa di Blockchain
+              </button>
+              <button type="button" id="btn-reset-verify" class="btn btn-outline">
+                Reset Pemeriksaan
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="verify-empty" class="empty-box">
+          <p class="empty-title">Menunggu berkas untuk diverifikasi</p>
+          <p class="empty-desc">
+            Unggah hasil foto asli, foto yang diganti namanya, atau foto yang sudah disunting untuk melihat hasil pencocokan hash SHA-256 terhadap kontrak aktif.
+          </p>
+        </div>
+
+        <div id="verify-loading" class="status-card is-info" role="status" hidden>
+          <p class="status-title">Menghitung hash dan membaca kontrak...</p>
+          <p class="status-body">Menghubungi node Ethereum melalui panggilan baca (0 gas).</p>
+        </div>
+
+        <div id="verify-result" class="result-card" aria-live="polite" hidden>
+          <div class="stamp-row">
+            <span id="verify-stamp" class="status-stamp"></span>
+          </div>
+          <h2 id="verify-result-title"></h2>
+          <p id="verify-result-summary" class="status-body"></p>
+
+          <dl class="receipt-list">
+            <div><dt>Berkas Diperiksa</dt><dd id="ver-filename" class="mono-val"></dd></div>
+            <div><dt>Hash SHA-256 Lokal</dt><dd id="ver-hash" class="mono-val"></dd></div>
+            <div><dt>Kontrak Diperiksa</dt><dd id="ver-contract" class="mono-val"></dd></div>
+            <div id="ver-row-creator" hidden><dt>Dompet Pendaftar</dt><dd id="ver-creator" class="mono-val"></dd></div>
+            <div id="ver-row-time" hidden><dt>Waktu Blok</dt><dd id="ver-time"></dd></div>
+            <div id="ver-row-reftx" hidden><dt>Cocok dengan Tx Acuan</dt><dd id="ver-reftx-status"></dd></div>
+          </dl>
+
+          <div id="verify-retry-wrap" hidden>
+            <button type="button" id="btn-retry-verify" class="btn btn-secondary">Ulangi Pemeriksaan</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-history" class="tab-panel" aria-labelledby="heading-history" hidden>
+      <div class="section-head head-with-action">
+        <div>
+          <h1 id="heading-history">Riwayat Pencatatan &amp; Pencabutan</h1>
+          <p class="section-lead">
+            Hanya dompet pendaftar asli yang dapat mencabut catatan aktif. Catatan yang dicabut
+            tidak dihapus dari riwayat transaksi dan tidak dapat didaftarkan ulang.
+          </p>
+        </div>
+        <div class="onchain-counter" aria-live="polite">
+          <span class="counter-label">Total Tercatat di Kontrak</span>
+          <strong id="contract-total-count" class="counter-value">Memuat...</strong>
+        </div>
+      </div>
+
+      <div class="history-layout">
+        <div class="panel-box">
+          <h2>Cabut Catatan Berdasarkan Hash</h2>
+          <form id="revoke-form" class="revoke-form">
+            <div class="field-group">
+              <label for="revoke-hash-input">Hash foto SHA-256 (bytes32 diawali 0x)</label>
+              <input
+                type="text"
+                id="revoke-hash-input"
+                class="text-input mono-input"
+                placeholder="0x0000..."
+                required
+              >
+            </div>
+            <button type="submit" id="btn-submit-revoke" class="btn btn-danger">
+              Cabut Catatan On-Chain
+            </button>
+          </form>
+
+          <div id="revoke-loading" class="status-card is-info" role="status" hidden>
+            <p class="status-title">Mengirim transaksi pencabutan...</p>
+            <p class="status-body">Menunggu konfirmasi blok dari jaringan Ethereum.</p>
+          </div>
+          <div id="revoke-error" class="status-card is-error" role="alert" hidden>
+            <p class="status-title">Pencabutan ditolak</p>
+            <p id="revoke-error-detail" class="status-body"></p>
+          </div>
+          <div id="revoke-success" class="status-card is-warn" role="status" hidden>
+            <div class="stamp-row">
+              <span class="status-stamp is-warn">TERDAFTAR · DICABUT</span>
+            </div>
+            <p id="revoke-success-detail" class="status-body"></p>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <div class="panel-box-head">
+            <h2>Catatan Sesi Perangkat Ini</h2>
+            <button type="button" id="btn-refresh-history" class="btn btn-small btn-outline">
+              Sinkronkan Status
+            </button>
+          </div>
+
+          <div id="history-empty" class="empty-box">
+            <p class="empty-title">Belum ada catatan pada peramban ini</p>
+            <p class="empty-desc">
+              Foto yang berhasil dicatat dari tab Kamera akan muncul di sini beserta tombol salin hash dan cabut.
+            </p>
+            <button type="button" class="btn btn-secondary" data-jump-tab="camera">Buka Kamera</button>
+          </div>
+
+          <div id="history-list" class="history-list" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-scope" class="tab-panel" aria-labelledby="heading-scope" hidden>
+      <div class="section-head">
+        <h1 id="heading-scope">Batas Pembuktian &amp; Informasi Kontrak</h1>
+        <p class="section-lead">
+          Halaman ini merangkum apa yang secara teknis dapat dan tidak dapat dibuktikan oleh
+          pencatatan hash SHA-256 pada smart contract Ethereum.
+        </p>
+      </div>
+
+      <div class="scope-grid">
+        <article class="panel-box">
+          <h2>Yang Dibuktikan Sistem</h2>
+          <ul class="plain-list">
+            <li>Isi byte berkas foto yang diperiksa identik dengan hash SHA-256 yang tercatat di kontrak.</li>
+            <li>Alamat dompet Ethereum yang menandatangani transaksi pencatatan tercatat secara publik.</li>
+            <li>Waktu pencatatan mengikuti waktu blok (block.timestamp) saat transaksi masuk rantai blok.</li>
+            <li>Riwayat pencabutan oleh dompet pendaftar tercatat permanen dan menolak pendaftaran ulang hash yang sama.</li>
+          </ul>
+        </article>
+
+        <article class="panel-box">
+          <h2>Yang Tidak Dibuktikan Sistem</h2>
+          <ul class="plain-list">
+            <li>Tidak memastikan identitas fotografer di dunia nyata di balik sebuah alamat dompet.</li>
+            <li>Tidak membuktikan peristiwa dalam foto benar terjadi atau mencegah pemotretan ulang layar gambar buatan AI.</li>
+            <li>Aturan pengambilan kamera hanya berlaku di antarmuka web; pemanggilan kontrak langsung tetap dapat mengirim hash dari luar aplikasi.</li>
+            <li>Hash di blockchain tidak dapat memulihkan berkas foto asli apabila berkas lokal terhapus (rujukan kerangka asal-usul media: C2PA v2.2).</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="panel-box contract-info-box">
+        <h2>Konfigurasi Kontrak Aktif</h2>
+        <dl class="receipt-list">
+          <div><dt>Nama Kontrak</dt><dd id="info-name" class="mono-val">-</dd></div>
+          <div><dt>Alamat Kontrak</dt><dd id="info-address" class="mono-val">-</dd></div>
+          <div><dt>Jaringan &amp; Chain ID</dt><dd id="info-network">-</dd></div>
+          <div><dt>Endpoint RPC Baca</dt><dd id="info-rpc" class="mono-val">-</dd></div>
+          <div><dt>Alamat Deployer</dt><dd id="info-deployer" class="mono-val">-</dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-nav" aria-label="Navigasi bawah seluler">
+    <button type="button" class="mobile-nav-btn is-active" data-tab="camera" aria-current="page">Kamera</button>
+    <button type="button" class="mobile-nav-btn" data-tab="verify">Verifikasi</button>
+    <button type="button" class="mobile-nav-btn" data-tab="history">Riwayat</button>
+    <button type="button" class="mobile-nav-btn" data-tab="scope">Batas</button>
+  </nav>
+
+  <div id="wallet-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wallet-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="wallet-modal-title">Koneksi Dompet &amp; Jaringan Ethereum</h2>
+        <button type="button" id="btn-close-wallet-modal" class="btn btn-small btn-outline" aria-label="Tutup dialog">
+          Tutup
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="wallet-option">
+          <h3>1. MetaMask (Browser Wallet)</h3>
+          <p class="option-desc">
+            Gunakan ekstensi MetaMask yang terhubung ke jaringan Hardhat Local (Chain ID 31337) atau testnet Sepolia.
+          </p>
+          <button type="button" id="btn-connect-metamask" class="btn btn-primary">
+            Hubungkan MetaMask
+          </button>
+        </div>
+
+        <div class="wallet-option">
+          <h3>2. Mode Node Hardhat Lokal (Uji Cepat Tanpa Ekstensi)</h3>
+          <p class="option-desc">
+            Terhubung langsung ke JSON-RPC Hardhat lokal untuk pengujian skenario multi-dompet dan verifikasi end-to-end.
+          </p>
+          <div class="field-group">
+            <label for="rpc-url-input">URL RPC Node</label>
+            <input
+              type="url"
+              id="rpc-url-input"
+              class="text-input mono-input"
+              value="http://127.0.0.1:8545"
+            >
+          </div>
+          <div class="field-group">
+            <label for="local-account-select">Pilih Akun Uji Hardhat</label>
+            <select id="local-account-select" class="text-input">
+              <option value="0">Akun #0 (Dompet Pendaftar Utama)</option>
+              <option value="1">Akun #1 (Dompet Kedua untuk Uji Tolak Cabut)</option>
+              <option value="2">Akun #2 (Dompet Verifikator)</option>
+            </select>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-simulate-reject">
+            <span>Simulasikan penolakan tanda tangan transaksi (Uji Skenario 2)</span>
+          </label>
+          <div class="modal-btn-row">
+            <button type="button" id="btn-connect-local" class="btn btn-secondary">
+              Pakai Node Hardhat Lokal
+            </button>
+            <button type="button" id="btn-disconnect-wallet" class="btn btn-outline" hidden>
+              Putuskan Dompet
+            </button>
+          </div>
+        </div>
+
+        <div id="modal-status" class="status-card is-error" role="alert" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/ethers.umd.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
