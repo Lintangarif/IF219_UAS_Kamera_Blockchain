@@ -1,0 +1,21 @@
+{
+  "name": "if219-uas-kamera-blockchain",
+  "version": "1.0.0",
+  "description": "Aplikasi Kamera Web untuk Pencatatan dan Verifikasi Integritas Foto Digital Berbasis Ethereum (IF219 Teknologi Blockchain ITTS)",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "serve": "node frontend/server.mjs",
+    "verify:all": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.17"
+  },
+  "dependencies": {
+    "ethers": "^6.13.4"
+  }
+}
