@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Hardhat artifacts & cache
+artifacts/
+cache/
+typechain-types/
+coverage/
+coverage.json
+
+# Frontend build
+dist/
+build/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python / OS / Editor
+.venv/
+__pycache__/
+.DS_Store
+Thumbs.db
+~$*
+*.log
